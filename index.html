@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Экспертная система - Подбор кулинарных рецептов</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Шапка -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-utensils"></i>
+                    <div>
+                        <h1>Кулинарный Эксперт</h1>
+                        <p class="subtitle">Экспертная система подбора рецептов</p>
+                    </div>
+                </div>
+                <div class="header-info">
+                    <div class="info-item">
+                        <i class="fas fa-database"></i>
+                        <span id="kb-stats">БЗ не загружена</span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-question-circle"></i>
+                        <span id="question-stats">Вопросов: 0</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Основное содержимое -->
+        <main class="main-content">
+            <!-- Левая колонка -->
+            <div class="left-column">
+                <!-- Карточка с описанием БЗ -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-info-circle"></i>
+                        <h2>Описание базы знаний</h2>
+                    </div>
+                    <div class="card-body">
+                        <div id="kb-description" class="description">
+                            <div class="empty-state">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Загрузите базу знаний для начала работы</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карточка с текущим вопросом -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-question"></i>
+                        <h2>Текущий вопрос</h2>
+                        <div class="badge" id="question-counter">#0</div>
+                    </div>
+                    <div class="card-body">
+                        <div id="question-text" class="question-text">
+                            <div class="empty-state">
+                                <i class="fas fa-play-circle"></i>
+                                <p>Начните консультацию для получения первого вопроса</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Выбор режима -->
+                        <div class="mode-selector">
+                            <div class="mode-buttons">
+                                <button id="mode-ku" class="mode-btn active">
+                                    <i class="fas fa-sliders-h"></i>
+                                    Коэффициент уверенности
+                                </button>
+                                <button id="mode-prob" class="mode-btn">
+                                    <i class="fas fa-percentage"></i>
+                                    Вероятность
+                                </button>
+                            </div>
+                            <div class="mode-info">
+                                <span id="mode-explanation">От -5 (точно нет) до +5 (точно да)</span>
+                            </div>
+                        </div>
+
+                        <!-- Режим КУ -->
+                        <div id="ku-interface" class="answer-interface">
+                            <div class="slider-container">
+                                <div class="slider-labels">
+                                    <span class="slider-label negative">Точно нет (-5)</span>
+                                    <span class="slider-label neutral">Не знаю (0)</span>
+                                    <span class="slider-label positive">Точно да (+5)</span>
+                                </div>
+                                <input type="range" id="confidence-slider" min="-5" max="5" step="0.1" value="0" class="slider">
+                                <div class="slider-value-display">
+                                    <div class="value-box">
+                                        <span class="value-label">КУ:</span>
+                                        <span id="ku-value" class="value">0.0</span>
+                                    </div>
+                                    <div class="value-indicator">
+                                        <div id="value-bar" class="value-bar"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Режим вероятности -->
+                        <div id="prob-interface" class="answer-interface" style="display: none;">
+                            <div class="probability-container">
+                                <div class="prob-labels">
+                                    <span>0%</span>
+                                    <span>50%</span>
+                                    <span>100%</span>
+                                </div>
+                                <input type="range" id="probability-slider" min="0" max="100" value="50" class="slider">
+                                <div class="prob-input-group">
+                                    <label for="probability-input">Вероятность:</label>
+                                    <div class="input-with-buttons">
+                                        <input type="number" id="probability-input" min="0" max="1" step="0.01" value="0.5">
+                                        <span class="input-suffix">(0.0 - 1.0)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Кнопки ответа -->
+                        <div class="answer-buttons">
+                            <button id="submit-answer" class="btn btn-primary btn-lg" disabled>
+                                <i class="fas fa-paper-plane"></i>
+                                Ответить (Enter)
+                            </button>
+                            <button id="skip-question" class="btn btn-outline">
+                                <i class="fas fa-forward"></i>
+                                Пропустить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- История консультации -->
+                <div class="card log-card">
+                    <div class="card-header">
+                        <i class="fas fa-history"></i>
+                        <h2>История консультации</h2>
+                        <button id="clear-log" class="btn-icon" title="Очистить историю">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="consultation-log" class="log-container">
+                            <div class="log-entry system">
+                                <div class="log-time">00:00:00</div>
+                                <div class="log-message">Система инициализирована и готова к работе</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая колонка -->
+            <div class="right-column">
+                <!-- Результаты -->
+                <div class="card results-card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-bar"></i>
+                        <h2>Результаты подбора</h2>
+                        <div class="badge success" id="results-count">0 блюд</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="results-summary">
+                            <div class="top-result">
+                                <div class="top-result-label">Лучший вариант:</div>
+                                <div id="best-dish" class="top-result-name">—</div>
+                                <div id="best-confidence" class="confidence-badge">0%</div>
+                            </div>
+                            <div class="progress-container">
+                                <div class="progress-info">
+                                    <span>Прогресс консультации</span>
+                                    <span id="progress-percent">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div id="progress-fill" class="progress-fill"></div>
+                                </div>
+                                <div class="progress-stats">
+                                    <span id="questions-answered">0</span> из <span id="total-questions">0</span> вопросов
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="results-container">
+                            <div id="results-placeholder" class="empty-results">
+                                <i class="fas fa-mortar-pestle"></i>
+                                <p>Результаты появятся здесь после ответов на вопросы</p>
+                            </div>
+                            <div id="results-list" class="results-list" style="display: none;">
+                                <!-- Результаты будут добавляться динамически -->
+                            </div>
+                        </div>
+
+                        <div class="results-actions">
+                            <button id="show-details" class="btn btn-outline" disabled>
+                                <i class="fas fa-info-circle"></i>
+                                Подробнее
+                            </button>
+                            <button id="export-results" class="btn btn-outline" disabled>
+                                <i class="fas fa-download"></i>
+                                Экспорт
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Статистика -->
+                <div class="card stats-card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-pie"></i>
+                        <h2>Статистика</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="stat-time">00:00</div>
+                                    <div class="stat-label">Время консультации</div>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="stat-answered">0</div>
+                                    <div class="stat-label">Ответов</div>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-utensil-spoon"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="stat-dishes">0</div>
+                                    <div class="stat-label">Блюд в БЗ</div>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-brain"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <div class="stat-value" id="stat-certainty">0%</div>
+                                    <div class="stat-label">Уверенность</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Управление -->
+                <div class="card control-card">
+                    <div class="card-header">
+                        <i class="fas fa-cogs"></i>
+                        <h2>Управление системой</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="control-buttons">
+                            <button id="load-kb-btn" class="btn btn-control">
+                                <i class="fas fa-folder-open"></i>
+                                Загрузить БЗ (F2)
+                            </button>
+                            <button id="show-converter" class="btn btn-control">
+                                <i class="fas fa-language"></i> Конвертер кодировки
+                            </button>
+                            <button id="start-consultation-btn" class="btn btn-control btn-success">
+                                <i class="fas fa-play"></i>
+                                Начать консультацию (F3)
+                            </button>
+                            <button id="cancel-last-btn" class="btn btn-control btn-warning" disabled>
+                                <i class="fas fa-undo"></i>
+                                Отменить ответ
+                            </button>
+                            <button id="save-report-btn" class="btn btn-control btn-info" disabled>
+                                <i class="fas fa-save"></i>
+                                Сохранить отчёт (F4)
+                            </button>
+                            <button id="reset-all-btn" class="btn btn-control btn-danger">
+                                <i class="fas fa-redo"></i>
+                                Сбросить всё
+                            </button>
+                        </div>
+                        
+                        <div class="settings">
+                            <h3><i class="fas fa-sliders-h"></i> Настройки</h3>
+                            <div class="setting-item">
+                                <label class="switch">
+                                    <input type="checkbox" id="auto-advance" checked>
+                                    <span class="slider-switch"></span>
+                                </label>
+                                <span class="setting-label">Автопереход к следующему вопросу</span>
+                            </div>
+                            <div class="setting-item">
+                                <label class="switch">
+                                    <input type="checkbox" id="show-explanations" checked>
+                                    <span class="slider-switch"></span>
+                                </label>
+                                <span class="setting-label">Показывать пояснения</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Футер -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-info">
+                    <div class="version">Версия 1.0</div>
+                    <div class="copyright">© 2025 Экспертная система "Кулинарный помощник"</div>
+                </div>
+                <div class="footer-links">
+                    <a href="#" class="footer-link" id="show-help">
+                        <i class="fas fa-question"></i> Помощь
+                    </a>
+                    <a href="#" class="footer-link" id="show-about">
+                        <i class="fas fa-info"></i> О программе
+                    </a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Модальное окно помощи -->
+    <div id="help-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-question-circle"></i> Помощь</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="help-section">
+                    <h3><i class="fas fa-play"></i> Как начать работу</h3>
+                    <ol>
+                        <li>Нажмите "Загрузить БЗ" (F2) и выберите файл базы знаний (.mkb)</li>
+                        <li>Нажмите "Начать консультацию" (F3)</li>
+                        <li>Отвечайте на вопросы системы, используя слайдер или ввод вероятности</li>
+                        <li>Система будет показывать наиболее подходящие рецепты по мере ответов</li>
+                    </ol>
+                </div>
+                <div class="help-section">
+                    <h3><i class="fas fa-sliders-h"></i> Режимы ответа</h3>
+                    <div class="help-item">
+                        <strong>Коэффициент уверенности (КУ):</strong>
+                        <p>От -5 (точно нет) до +5 (точно да). 0 означает "не знаю".</p>
+                    </div>
+                    <div class="help-item">
+                        <strong>Вероятность:</strong>
+                        <p>От 0.0 (симптом точно отсутствует) до 1.0 (симптом точно присутствует).</p>
+                    </div>
+                </div>
+                <div class="help-section">
+                    <h3><i class="fas fa-keyboard"></i> Горячие клавиши</h3>
+                    <div class="shortcuts">
+                        <div class="shortcut">
+                            <kbd>F2</kbd>
+                            <span>Загрузить базу знаний</span>
+                        </div>
+                        <div class="shortcut">
+                            <kbd>F3</kbd>
+                            <span>Начать консультацию</span>
+                        </div>
+                        <div class="shortcut">
+                            <kbd>F4</kbd>
+                            <span>Сохранить отчёт</span>
+                        </div>
+                        <div class="shortcut">
+                            <kbd>F8</kbd>
+                            <span>Сменить режим ответа</span>
+                        </div>
+                        <div class="shortcut">
+                            <kbd>Enter</kbd>
+                            <span>Ответить на вопрос</span>
+                        </div>
+                        <div class="shortcut">
+                            <kbd>Esc</kbd>
+                            <span>Отменить/закрыть</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно "О программе" -->
+    <div id="about-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> О программе</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="about-content">
+                    <div class="about-logo">
+                        <i class="fas fa-utensils"></i>
+                    </div>
+                    <h3>Экспертная система "Кулинарный помощник"</h3>
+                    <p>Версия 1.0</p>
+                    <p>Система предназначена для подбора рецептов на основе имеющихся ингредиентов и предпочтений пользователя.</p>
+                    
+                    <div class="about-features">
+                        <h4><i class="fas fa-star"></i> Особенности:</h4>
+                        <ul>
+                            <li>Байесовский вывод для точного подбора</li>
+                            <li>Два режима ответа: КУ и вероятность</li>
+                            <li>Интерактивный веб-интерфейс</li>
+                            <li>Экспорт результатов в текстовый файл</li>
+                            <li>Поддержка пользовательских баз знаний</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="about-technical">
+                        <h4><i class="fas fa-code"></i> Техническая информация:</h4>
+                        <p>Разработано с использованием HTML5, CSS3 и JavaScript (ES6+)</p>
+                        <p>Использует алгоритм байесовского вывода для обновления вероятностей</p>
+                        <p>Разработчик студент группы ивт-223 Михель Давид</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="converter-modal" class="modal">
+        <div class="modal-content converter-modal">
+            <div class="modal-header">
+                <h2><i class="fas fa-exchange-alt"></i> Конвертер кодировки</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="converter-info">
+                    <p><strong>Проблема:</strong> Файлы из "Редактора баз знаний" сохраняются в кодировке Windows-1251 (CP1251), которая может некорректно отображаться в браузере.</p>
+                    <p><strong>Решение:</strong> Конвертируйте файл в UTF-8 перед загрузкой.</p>
+                </div>
+                
+                <div class="converter-steps">
+                    <h3><i class="fas fa-list-ol"></i> Шаги:</h3>
+                    <ol>
+                        <li>Выберите файл .mkb</li>
+                        <li>Просмотрите результат конвертации</li>
+                        <li>Скачайте исправленный файл</li>
+                        <li>Загрузите его в систему</li>
+                    </ol>
+                </div>
+                
+                <div class="converter-controls">
+                    <div class="file-input-section">
+                        <label for="converter-file-input" class="btn btn-outline">
+                            <i class="fas fa-folder-open"></i> Выбрать файл .mkb
+                        </label>
+                        <input type="file" id="converter-file-input" accept=".mkb,.txt" style="display: none;">
+                        <span id="selected-filename" class="filename-display">Файл не выбран</span>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h4><i class="fas fa-eye"></i> Предпросмотр:</h4>
+                        <div class="preview-container">
+                            <div id="original-preview" class="preview-box">
+                                <div class="preview-header">Оригинал (возможны иероглифы)</div>
+                                <pre id="original-text" class="preview-text"></pre>
+                            </div>
+                            <div id="converted-preview" class="preview-box">
+                                <div class="preview-header">После конвертации</div>
+                                <pre id="converted-text" class="preview-text"></pre>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="converter-actions">
+                        <button id="convert-btn" class="btn btn-primary" disabled>
+                            <i class="fas fa-sync-alt"></i> Конвертировать
+                        </button>
+                        <button id="download-btn" class="btn btn-success" disabled>
+                            <i class="fas fa-download"></i> Скачать UTF-8 версию
+                        </button>
+                        <button id="load-converted-btn" class="btn btn-info" disabled>
+                            <i class="fas fa-upload"></i> Загрузить в систему
+                        </button>
+                    </div>
+                    
+                    <div class="converter-status">
+                        <div id="converter-status" class="status-message">
+                            <i class="fas fa-info-circle"></i> Выберите файл для начала конвертации
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подключение JavaScript файлов -->
+    <script src="knowledge-base.js"></script>
+    <script src="expert-system.js"></script>
+    <script src="ui-handler.js"></script>
+</body>
+</html>

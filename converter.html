@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Конвертер кодировки для БЗ</title>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .converter-page {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #ff6b6b;
+            text-decoration: none;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h2>Конвертер кодировки для базы знаний</h2>
+    <input type="file" id="fileInput" accept=".mkb,.txt">
+    <br><br>
+    <textarea id="output" rows="20" cols="80" placeholder="Результат появится здесь..."></textarea>
+    <br><br>
+    <button onclick="convert()">Конвертировать</button>
+    <button onclick="save()">Сохранить как UTF-8</button>
+    <script src="script_converter.js"></script>
+</body>
+</html>
